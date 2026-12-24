@@ -63,6 +63,9 @@ python -m http.server 8000
 | `assets/scores/` | 历史谱源与扫描参考 |
 | `vendor/` | Three.js 及其 MIT 许可证 |
 | `docs/preview.png` | 场景预览 |
+| `tests/test_modes.py` | 浏览器模式与合奏操作测试 |
+
+运行浏览器测试可先安装 `playwright`，执行 `python -m playwright install chromium`，再运行 `python tests/test_modes.py`。
 
 ## 谱源与素材
 
