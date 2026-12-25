@@ -96,44 +96,25 @@ const defs=[
  {id:'drum',name:'鼓',en:'DRUM',color:'#f09387',x:6.7,z:4.7}
 ];
 function face(p,x,y,z,s=1){let f=group(p);f.position.set(x,y,z);f.scale.setScalar(s);for(let k of [-1,1]){ball(f,eye,k*.18,.09,0,.13,.17,.075);ball(f,pupil,k*.18+.025,.085,.067,.058,.095,.035);ball(f,eye,k*.18+.04,.13,.092,.021);ball(f,red,k*.32,-.09,.01,.075,.035,.025);rod(f,dark,[k*.09,.29,0],[k*.27,.32,0],.022)}ball(f,gold,0,-.035,.065,.061,.075,.075);curve(f,dark,[[-.13,-.14,.035],[0,-.22,.07],[.13,-.14,.035]],.025)}
-// Local attachment points inside each shell, ordered like defs.
-const sockets=[[.2,.83,0],[.6,1.24,.2],[.55,1.12,0],[.19,.94,0],[.18,1.01,0],[.15,.84,-.07],[.26,1.02,0]];
-const up=V(0,1,0);
-function limbs(p,spread,i){
- const [width,height,z]=sockets[i];
- p.userData.legs=[];
- for(const k of [-1,1]){
-  const x=k*spread, knee=V(x,.38,.03);
-  const thigh=cyl(p.parent,gold,0,0,0,.063,.063,1,12);
-  p.userData.legs.push({thigh,knee,hip:V(k*width,height,z),delta:V()});
-  ball(p.parent,gold,x,.38,.03,.078);
-  rod(p.parent,gold,knee.toArray(),[x+k*.06,.11,.15],.065);
-  ball(p.parent,dark,x+k*.09,.10,.20,.18,.10,.28);
-  curve(p,gold,[[k*(i===5?.15:.19),1.15,i===5?-.07:0],[k*(spread+.06),1.18,0],[k*(spread+.40),.98,.04],[k*(spread+.53),1.28,.12]],.055);
-  ball(p,ivory,k*(spread+.53),1.29,.12,.13,.15,.12)
- }
-}
-function poseLegs(body){
- for(const {thigh,knee,hip,delta} of body.userData.legs){
-  delta.copy(hip).applyQuaternion(body.quaternion).add(body.position).sub(knee);
-  thigh.position.copy(knee).addScaledVector(delta,.5);
-  thigh.scale.y=delta.length();
-  thigh.quaternion.setFromUnitVectors(up,delta.normalize());
- }
-}
+// Preserve each original pose, including the reclined ocarina. Extend
+// the upper end of the original curved leg into the shell in body space.
+const sockets=[[.2,.83,0],[.43,1.24,.12],[.39,1.12,0],[.19,.94,0],[.18,1.01,0],[.15,.84,-.07],[.26,1.02,0]];
+function limbs(p,spread,hip,i){for(let k of [-1,1]){let x=k*spread;const [w,y,z]=sockets[i];curve(p,gold,[[k*w,y,z],[k*.25,hip,0],[x,.38,.03],[x+k*.06,.13,.12]],.065);ball(p,dark,x+k*.09,.105,.20,.18,.10,.28);curve(p,gold,[[k*.19,1.15,0],[k*(spread+.06),1.18,0],[k*(spread+.40),.98,.04],[k*(spread+.53),1.28,.12]],.055);ball(p,ivory,k*(spread+.53),1.29,.12,.13,.15,.12)}}
 function celloBody(p){let s=new T.Shape();s.moveTo(0,.65);s.bezierCurveTo(-.57,.58,-.64,1.0,-.36,1.25);s.bezierCurveTo(-.19,1.42,-.47,1.57,-.42,1.85);s.bezierCurveTo(-.36,2.14,-.13,2.12,0,2.12);s.bezierCurveTo(.13,2.12,.36,2.14,.42,1.85);s.bezierCurveTo(.47,1.57,.19,1.42,.36,1.25);s.bezierCurveTo(.64,1,.57,.58,0,.65);return mesh(new T.ExtrudeGeometry(s,{depth:.24,bevelEnabled:true,bevelSize:.06,bevelThickness:.05,bevelSegments:3}),amber,p,0,0,-.13)}
 function grand(p){let s=new T.Shape();s.moveTo(-.95,-.55);s.lineTo(.9,-.55);s.lineTo(.9,-.1);s.bezierCurveTo(.7,.1,.22,.0,.15,.5);s.bezierCurveTo(.0,.95,-.6,.88,-.95,.75);s.closePath();let o=mesh(new T.ExtrudeGeometry(s,{depth:.28,bevelEnabled:true,bevelSize:.04,bevelThickness:.035}),dark,p,0,1.15,0);o.rotation.x=-Math.PI/2;return o}
 let actors=[],drumStick=null;
 defs.forEach((d,i)=>{
  let root=group();root.position.set(d.x,0,d.z);root.rotation.y=Math.atan2(-d.x,14-d.z)*.38;let body=group(root);
  let shadow=mesh(new T.CircleGeometry(1,32),new T.MeshBasicMaterial({color:0x264458,transparent:true,opacity:.26,depthWrite:false}),root,0,.006,0);shadow.rotation.x=-Math.PI/2;shadow.scale.set(1,.63,1);shadow.castShadow=false;
- if(i===0){limbs(body,.38,i);celloBody(body);box(body,wood,0,2.37,0,.13,.7,.16);box(body,dark,0,2.15,.16,.105,.55,.045);ball(body,wood,0,2.77,0,.12,.15,.12);for(let k of [-1,1])rod(body,gold,[k*.08,2.61,0],[k*.22,2.61,0],.035);face(body,0,1.66,.19,.74);for(let k of [-1,1])curve(body,dark,[[k*.29,1.42,.19],[k*.23,1.24,.20],[k*.31,1.08,.19]],.025);rod(body,gold,[-.67,1.02,.26],[.68,1.65,.26],.024)}
- if(i===1){limbs(body,.72,i);grand(body);box(body,ivory,0,1.19,.64,1.75,.13,.34);for(let n=0;n<15;n++){let x=-.82+n*.117;box(body,eye,x,1.27,.69,.107,.055,.28);if(![2,6].includes(n%7))box(body,pupil,x+.052,1.32,.60,.055,.08,.18)}let lid=box(body,dark,-.14,1.63,-.08,1.55,.075,1.15);lid.rotation.z=.22;face(body,-.18,1.69,.51,.78)}
- if(i===2){limbs(body,.7,i);let g=group(body);g.position.y=1.12;g.rotation.x=.26;box(g,wood,0,0,0,2.05,.22,.65);box(g,amber,0,.12,0,1.95,.06,.61);for(let n=0;n<14;n++){let z=-.26+n*.04;rod(g,gold,[-.92,.17,z],[.92,.17,z],.009);let x=-.54+n*.07;box(g,ivory,x,.18,z,.035,.1,.025)}face(body,0,.98,.36,.66)}
- if(i===3){limbs(body,.43,i);let o=cyl(body,amber,0,1.27,0,.54,.54,.23,40);o.rotation.x=Math.PI/2;let r=mesh(new T.TorusGeometry(.49,.033,8,48),gold,body,0,1.27,.13);box(body,wood,0,2.03,0,.15,.92,.16);box(body,dark,0,2.5,0,.21,.22,.16);for(let k of [-1,1])for(let y of [2.45,2.57])ball(body,gold,k*.15,y,0,.065);face(body,0,1.34,.17,.8)}
- if(i===4){limbs(body,.43,i);let o=ball(body,clay,0,1.27,0,.52,.45,.31);let mouth=ball(body,clay,0,1.57,-.08,.19,.29,.17);for(let n=0;n<5;n++)ball(body,dark,-.35+n*.17,1.00,.24,.052,.05,.025);face(body,0,1.40,.27,.68)}
- if(i===5){limbs(body,.36,i);ball(body,amber,0,1.66,0,.24,.35,.23);ball(body,amber,0,1.95,0,.16,.20,.16);cyl(body,gold,0,2.16,0,.07,.08,.18,12);for(let k=-1;k<=1;k++){let x=k*.15;rod(body,wood,[x,.73,-.07],[x,1.65,-.07],.055);ring(body,gold,x,.76,-.07,.055,.018)}face(body,0,1.66,.19,.48)}
- if(i===6){limbs(body,.46,i);let o=cyl(body,red,0,1.22,0,.52,.52,.64,40);cyl(body,ivory,0,1.56,0,.53,.53,.075,40);ring(body,gold,0,.9,0,.51,.045);ring(body,gold,0,1.55,0,.52,.045);for(let n=0;n<14;n++){let a=n*6.283/14,b=a+6.283/14;rod(body,gold,[.51*Math.cos(a),.92,.51*Math.sin(a)],[.51*Math.cos(b),1.53,.51*Math.sin(b)],.018)}face(body,0,1.24,.49,.7);drumStick=group(body);drumStick.position.set(-.6,1.2,.2);rod(drumStick,wood,[0,0,0],[-.27,.46,.02],.035);ball(drumStick,ivory,-.27,.46,.02,.09)}
+ if(i===0||i===2){cyl(root,wood,0,.23,-.21,.31,.36,.4,20);ball(root,red,0,.46,-.21,.39,.10,.34);ring(root,gold,0,.42,-.21,.32,.025)}
+ if(i===4){ball(root,teal,-.78,.14,-.04,.77,.14,.35);ring(root,gold,-.78,.16,-.04,.26,.015)}
+ if(i===0){limbs(body,.38,.72,i);celloBody(body);box(body,wood,0,2.37,0,.13,.7,.16);box(body,dark,0,2.15,.16,.105,.55,.045);ball(body,wood,0,2.77,0,.12,.15,.12);for(let k of [-1,1])rod(body,gold,[k*.08,2.61,0],[k*.22,2.61,0],.035);face(body,0,1.66,.19,.74);for(let k of [-1,1])curve(body,dark,[[k*.29,1.42,.19],[k*.23,1.24,.20],[k*.31,1.08,.19]],.025);rod(body,gold,[-.67,1.02,.26],[.68,1.65,.26],.024)}
+ if(i===1){limbs(body,.72,.58,i);grand(body);box(body,ivory,0,1.19,.64,1.75,.13,.34);for(let n=0;n<15;n++){let x=-.82+n*.117;box(body,eye,x,1.27,.69,.107,.055,.28);if(![2,6].includes(n%7))box(body,pupil,x+.052,1.32,.60,.055,.08,.18)}for(let x of [-.72,.65])for(let z of [-.4,.35])rod(body,gold,[x,.15,z],[x,1.13,z],.065);let lid=box(body,dark,-.14,1.63,-.08,1.55,.075,1.15);lid.rotation.z=.22;face(body,-.18,1.69,.51,.78)}
+ if(i===2){limbs(body,.7,.62,i);let g=group(body);g.position.y=1.12;g.rotation.x=.26;box(g,wood,0,0,0,2.05,.22,.65);box(g,amber,0,.12,0,1.95,.06,.61);for(let n=0;n<14;n++){let z=-.26+n*.04;rod(g,gold,[-.92,.17,z],[.92,.17,z],.009);let x=-.54+n*.07;box(g,ivory,x,.18,z,.035,.1,.025)}face(body,0,.98,.36,.66)}
+ if(i===3){limbs(body,.43,.65,i);let o=cyl(body,amber,0,1.27,0,.54,.54,.23,40);o.rotation.x=Math.PI/2;let r=mesh(new T.TorusGeometry(.49,.033,8,48),gold,body,0,1.27,.13);box(body,wood,0,2.03,0,.15,.92,.16);box(body,dark,0,2.5,0,.21,.22,.16);for(let k of [-1,1])for(let y of [2.45,2.57])ball(body,gold,k*.15,y,0,.065);face(body,0,1.34,.17,.8)}
+ if(i===4){limbs(body,.43,.62,i);let o=ball(body,clay,0,1.27,0,.52,.45,.31);let mouth=ball(body,clay,0,1.57,-.08,.19,.29,.17);for(let n=0;n<5;n++)ball(body,dark,-.35+n*.17,1.00,.24,.052,.05,.025);face(body,0,1.40,.27,.68)}
+ if(i===5){limbs(body,.36,.6,i);ball(body,amber,0,1.66,0,.24,.35,.23);ball(body,amber,0,1.95,0,.16,.20,.16);cyl(body,gold,0,2.16,0,.07,.08,.18,12);for(let k=-1;k<=1;k++){let x=k*.15;rod(body,wood,[x,.73,-.07],[x,1.65,-.07],.055);ring(body,gold,x,.76,-.07,.055,.018)}face(body,0,1.66,.19,.48)}
+ if(i===6){limbs(body,.46,.59,i);let o=cyl(body,red,0,1.22,0,.52,.52,.64,40);cyl(body,ivory,0,1.56,0,.53,.53,.075,40);ring(body,gold,0,.9,0,.51,.045);ring(body,gold,0,1.55,0,.52,.045);for(let n=0;n<14;n++){let a=n*6.283/14,b=a+6.283/14;rod(body,gold,[.51*Math.cos(a),.92,.51*Math.sin(a)],[.51*Math.cos(b),1.53,.51*Math.sin(b)],.018)}face(body,0,1.24,.49,.7);drumStick=group(body);drumStick.position.set(-.6,1.2,.2);rod(drumStick,wood,[0,0,0],[-.27,.46,.02],.035);ball(drumStick,ivory,-.27,.46,.02,.09)}
  root.traverse(o=>{if(o.isMesh)o.userData.actor=i});actors.push({root,body,shadow,def:d});
 });
 // Batch the static ornament spheres to keep interaction responsive.
@@ -210,6 +191,8 @@ new ResizeObserver(()=>{
  document.body.style.setProperty('--panel',panel.offsetHeight+'px');
  fitProjection();
 }).observe(panel);
+if(!document.fullscreenEnabled)screenButton.hidden=true;
+if(matchMedia('(max-height: 500px) and (pointer: coarse)').matches)foldPanel(true);
 screenButton.onclick=async()=>{
  try{
   if(document.fullscreenElement)await document.exitFullscreen();
@@ -238,7 +221,7 @@ function setView(enabled){
 viewButton.onclick=()=>setView(!follow);
 function updateCamera(){
  if(!follow){
-  const r=dist*Math.max(1,1.1/camera.aspect,Math.min(1.5,720/innerHeight));
+  const r=dist*Math.max(1,(camera.aspect<.75?.95:1.1)/camera.aspect,panelHeight<90?1:Math.min(1.5,720/innerHeight));
   camera.position.set(target.x+Math.sin(yaw)*Math.cos(pitch)*r,target.y+Math.sin(pitch)*r,target.z+Math.cos(yaw)*Math.cos(pitch)*r);
   camera.lookAt(target);
   return;
@@ -247,11 +230,13 @@ function updateCamera(){
  const back=V(Math.sin(heading),0,Math.cos(heading)),right=V(back.z,0,-back.x);
  const aim=visitor.position.clone().addScaledVector(right,Math.min(.95,camera.aspect*.67));
  aim.y=1.04;
- camera.position.copy(aim).addScaledVector(back,range);
- camera.position.y+=range*Math.tan(tilt);
+ const viewRange=range*Math.max(1,.62/camera.aspect);
+ camera.position.copy(aim).addScaledVector(back,viewRange);
+ camera.position.y+=viewRange*Math.tan(tilt);
  camera.lookAt(aim);
  // Clip foreground objects behind the player when the camera backs into them.
- const near=Math.max(.1,range/Math.cos(tilt)-1.35);
+ const floorDepth=camera.position.y/(Math.sin(tilt)+Math.cos(tilt)*Math.tan(camera.fov*Math.PI/360));
+ const near=Math.max(.1,Math.min(floorDepth-.04,viewRange/Math.cos(tilt)-1.35));
  if(camera.near!==near){camera.near=near;fitProjection()}
 }
 function reset(){setView(false);actors.forEach(a=>a.touching=false);target.set(0,2.7,1.7);yaw=.08;pitch=.29;dist=22.5;visitor.position.set(2.6,0,8.55);visitor.rotation.y=Math.PI+.17;visitor.visible=true;reactionUntil=0;puff.visible=false;keys.clear()}
@@ -261,11 +246,33 @@ document.querySelector('#closeInfo').onclick=()=>document.querySelector('#about'
 let snowOn=true;document.querySelector('#snow').onclick=()=>{snowOn=!snowOn;flakes.visible=snowOn;document.querySelector('#snow').textContent=snowOn?'❄ 飘雪':'❄ 停雪'};
 function pick(x,y){mouse.set(x/innerWidth*2-1,-y/innerHeight*2+1);ray.setFromCamera(mouse,camera);let found=ray.intersectObjects(actors.map(a=>a.root),true);return found.length?found[0].object.userData.actor:undefined}
 let el=renderer.domElement;
-el.addEventListener('pointerdown',e=>{document.activeElement.blur();drag={x:e.clientX,y:e.clientY,px:e.clientX,py:e.clientY};moved=false;el.setPointerCapture(e.pointerId)});
-el.addEventListener('pointermove',e=>{if(drag){let dx=e.clientX-drag.px,dy=e.clientY-drag.py;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>5)moved=true;if(moved&&follow){heading-=dx*.006;tilt=Math.max(.04,Math.min(.82,tilt+dy*.005))}else if(moved){yaw-=dx*.006;pitch=Math.max(.09,Math.min(1.28,pitch+dy*.005))}drag.px=e.clientX;drag.py=e.clientY}else{el.style.cursor=pick(e.clientX,e.clientY)!==undefined?'pointer':'grab'}});
-el.addEventListener('pointerup',e=>{if(drag&&!moved){let i=pick(e.clientX,e.clientY);if(i!==undefined)toggleInstrument(i)}drag=null});
-el.addEventListener('pointercancel',()=>drag=null);
-el.addEventListener('wheel',e=>{e.preventDefault();if(follow)range=Math.max(2.65,Math.min(6,range*Math.exp(e.deltaY*.001)));else dist=Math.max(10,Math.min(38,dist*Math.exp(e.deltaY*.001)))},{passive:false});
+const touches=new Map();
+function pinchDistance(){
+ const [a,b]=touches.values();
+ return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+}
+function zoomBy(factor){
+ if(follow)range=T.MathUtils.clamp(range*factor,2.65,6);
+ else dist=T.MathUtils.clamp(dist*factor,10,38);
+}
+el.addEventListener('pointerdown',e=>{
+ if(e.pointerType==='touch'){
+  touches.set(e.pointerId,e);
+  el.setPointerCapture(e.pointerId);
+  if(touches.size>1){drag=null;moved=true;return}
+ }
+ document.activeElement.blur();drag={x:e.clientX,y:e.clientY,px:e.clientX,py:e.clientY};moved=false;el.setPointerCapture(e.pointerId)});
+el.addEventListener('pointermove',e=>{
+ if(touches.has(e.pointerId)){
+  const previous=touches.size===2?pinchDistance():0;
+  touches.set(e.pointerId,e);
+  if(previous){zoomBy(previous/Math.max(1,pinchDistance()));return}
+  if(!drag)return;
+ }
+ if(drag){let dx=e.clientX-drag.px,dy=e.clientY-drag.py;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>5)moved=true;if(moved&&follow){heading-=dx*.006;tilt=Math.max(.04,Math.min(.82,tilt+dy*.005))}else if(moved){yaw-=dx*.006;pitch=Math.max(.09,Math.min(1.28,pitch+dy*.005))}drag.px=e.clientX;drag.py=e.clientY}else{el.style.cursor=pick(e.clientX,e.clientY)!==undefined?'pointer':'grab'}});
+el.addEventListener('pointerup',e=>{touches.delete(e.pointerId);if(drag&&!moved){let i=pick(e.clientX,e.clientY);if(i!==undefined)toggleInstrument(i)}drag=null});
+el.addEventListener('pointercancel',e=>{touches.delete(e.pointerId);drag=null});
+el.addEventListener('wheel',e=>{e.preventDefault();zoomBy(Math.exp(e.deltaY*.001))},{passive:false});
 window.addEventListener('keydown',e=>{if(document.querySelector('#about').open)return;if(e.ctrlKey||e.altKey||e.metaKey)return;
  let k=e.key.toLowerCase();
  const shortcut={v:viewButton,h:fold,f:screenButton,r:document.querySelector('#reset')}[k];
@@ -278,16 +285,16 @@ window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;fitPr
 let clock=new T.Clock(),elapsed=0,startTime=performance.now();
 // Rounded footprints in each instrument's local XZ plane. Movement per
 // frame is capped at .136, well below the snowman's collision radius.
-const footprints=[[.53,.32],[1,.84],[1.05,.46],[.55,.27],[.54,.34],[.42,.24],[.55,.55]];
+const footprints=[[.53,.32],[1,.84],[1.05,.46],[.55,.27],[1,.34,-.76],[.42,.24],[.55,.55]];
 function resolveContacts(reverse,now){
  const p=visitor.position,radius=.56;
  for(let pass=0;pass<4;pass++){
   if(p.length()<4.05)p.setLength(4.05);
   actors.forEach((actor,i)=>{
-   const {root}=actor,[w,d]=footprints[i];
+   const {root}=actor,[w,d,offset=0]=footprints[i];
    const c=Math.cos(root.rotation.y),s=Math.sin(root.rotation.y);
    const x=p.x-root.position.x,z=p.z-root.position.z;
-   const u=c*x-s*z,v=s*x+c*z;
+   const u=c*x-s*z-offset,v=s*x+c*z;
    const dx=u-T.MathUtils.clamp(u,-w,w),dz=v-T.MathUtils.clamp(v,-d,d);
    const distance=Math.hypot(dx,dz);
    if(distance>radius+.1)actor.touching=false;
@@ -343,9 +350,8 @@ function frame(){
   // Keep the performer moving through rests while its part is enabled.
   let beat=playing?(ac.currentTime-origin)/BEAT:0,groove=beat*Math.PI;
   let bob=playing?.065*Math.abs(Math.sin(groove)):0;
-  a.body.position.y=.018*Math.sin(elapsed*1.6+i)+bob+(striking?.035*Math.abs(Math.sin(elapsed*15)):0);
-  a.body.rotation.z=(playing?.105*Math.sin(groove+i*.65):.012*Math.sin(elapsed*1.5+i))+(striking?.025*Math.sin(elapsed*13+i):0);
-  poseLegs(a.body);
+  a.body.position.y=(i===4?.28:0)+.018*Math.sin(elapsed*1.6+i)+bob+(striking?.035*Math.abs(Math.sin(elapsed*15)):0);
+  a.body.rotation.z=(i===4?1.25:0)+(playing?.105*Math.sin(groove+i*.65):.012*Math.sin(elapsed*1.5+i))+(striking?.025*Math.sin(elapsed*13+i):0);
   if(i===6&&drumStick)drumStick.rotation.z=playing?-.55*Math.pow(Math.max(0,Math.sin(beat*2*Math.PI)),2):0;
   if(!striking&&cards.children[i].classList.contains('hit'))cards.children[i].classList.remove('hit');
  });

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>雪夜 · 圣诞乐团</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>雪夜 · 圣诞乐团</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#071622;color:#f5f0df;font-family:system-ui,'Microsoft YaHei',sans-serif;overflow:hidden}canvas{display:block;touch-action:none}#stage{position:fixed;inset:0} .hud{position:fixed;pointer-events:none}button{font:inherit;color:inherit;cursor:pointer;pointer-events:auto}button:focus-visible{outline:2px solid #ffe5a2;outline-offset:3px}.top{top:25px;left:30px;display:flex;align-items:center;gap:12px}.seal{width:37px;height:37px;border:1px solid #c7a96a;border-radius:50%;display:grid;place-items:center;color:#f4d38a;font-size:21px}.eyebrow{font-size:10px;letter-spacing:3px;color:#eacb86}.title{top:79px;left:30px;text-shadow:0 2px 18px #071622}.title h1{font-family:Georgia,'Songti SC',serif;font-weight:500;font-size:clamp(31px,4vw,62px);letter-spacing:.12em;margin:0}.title p{font-size:13px;letter-spacing:.1em;color:#c7d9e3;margin:7px 0}.tools{top:25px;right:28px;display:flex;gap:8px;pointer-events:auto}.pill{border:1px solid #ffffff30;background:#10283cbb;border-radius:24px;padding:9px 15px;font-size:13px;}.pill:hover,.card:hover{border-color:#efcc7c;background:#243e50}.pill.gold{background:#ebc67b;color:#302316;border-color:#ffe2a5;font-weight:700}.bottom{bottom:20px;left:50%;transform:translateX(-50%);width:min(1000px,calc(100% - 36px));pointer-events:auto;background:#0a1e30d9;border:1px solid #c5d9ed30;border-radius:20px;padding:14px 16px;box-shadow:0 12px 48px #0005}.panelhead{display:flex;align-items:center;justify-content:space-between;margin:0 2px 10px;color:#c4d4de;font-size:12px}.panelhead strong{color:#f5db9a;font-size:14px;letter-spacing:.15em}.cards{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}.card{border:1px solid #ffffff24;background:#ffffff0a;border-radius:12px;padding:8px 3px;min-width:0;text-align:center;font-size:14px;transition:.18s}.card b{display:block;font-size:20px;color:var(--c);font-weight:500;line-height:1.3}.card small{display:block;font-size:9px;letter-spacing:.05em;color:#aebec9}.card.on,.card.hit{border-color:var(--c);background:#ffffff17;box-shadow:inset 0 0 16px #ffffff10}.help{left:30px;bottom:159px;color:#c4d4de;font-size:12px;line-height:1.7;text-shadow:0 1px 8px #000}.status{right:30px;bottom:160px;color:#f1d18c;font-size:12px;text-align:right}.toast{position:fixed;top:23%;left:50%;transform:translateX(-50%);border-radius:20px;background:#0a1e30dc;padding:8px 18px;font-size:14px;color:#ffe5a4;opacity:0;transition:opacity .2s;pointer-events:none}.toast.show{opacity:1}#fallback{position:fixed;inset:0;display:none;place-items:center;background:#102639;padding:30px;z-index:20} @media(max-width:700px){.top{left:14px;top:13px}.title{left:15px;top:63px}.tools{right:10px;top:12px;gap:4px}.pill{padding:7px 8px;font-size:11px}.bottom{bottom:8px;padding:9px}.cards{gap:3px}.card{font-size:12px}.card small{display:none}.help{left:15px;bottom:112px;font-size:10px}.status{bottom:112px;right:15px}.title p{font-size:11px}.eyebrow{font-size:8px;letter-spacing:1px}.seal{width:26px;height:26px}}
 .help{background:#10283cba;border:1px solid #ffffff25;padding:8px 12px;border-radius:12px;}.status{background:#10283cba;border-radius:18px;padding:7px 12px}dialog{color:#f5f0df;background:#10283c;border:1px solid #b8cde34d;border-radius:20px;max-width:min(460px,90vw);padding:24px;line-height:1.65}dialog::backdrop{background:#07162299}dialog a{color:#f4cf83}dialog h2{font-family:Georgia,'Songti SC',serif;font-weight:500;margin:0 0 10px}dialog p{font-size:14px;color:#cbdbe4}dialog .pill{float:right}
@@ -36,6 +36,28 @@
  .pad{bottom:calc(var(--panel,150px) + 16px)}
 }
 @media(max-height:570px){.help,.title,.top,.status{display:none}.bottom{bottom:6px}.tools{top:6px}}
+
+body{overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+@media(pointer:coarse){
+ .tools{top:calc(8px + env(safe-area-inset-top));left:calc(6px + env(safe-area-inset-left));right:calc(6px + env(safe-area-inset-right));justify-content:center;gap:4px;flex-wrap:wrap}
+ .tools .pill{min-height:36px;padding:5px clamp(5px,1.6vw,12px);font-size:clamp(10px,2.8vw,13px)}
+ .title{top:calc(64px + env(safe-area-inset-top))}
+ .bottom{bottom:calc(7px + env(safe-area-inset-bottom));max-width:calc(100vw - 14px - env(safe-area-inset-left) - env(safe-area-inset-right))}
+ .pad{left:calc(10px + env(safe-area-inset-left));bottom:calc(var(--panel,160px) + 15px + env(safe-area-inset-bottom));grid-template-columns:repeat(3,44px);gap:4px}
+ .pad button{width:44px;height:44px;border-radius:16px;background:#0b233c80}
+ .pad button:active{background:#b68135}
+ .status,.top{display:none}
+ .modebar button,.modebar select,#fold,#clear{min-height:32px}
+}
+@media(max-width:420px){
+ .modebar{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:3px}
+ .modebar select{width:100%;min-width:0}
+ .title{top:calc(82px + env(safe-area-inset-top))}
+}
+@media(pointer:coarse) and (max-height:500px){
+ .bottom{padding:5px 10px}.modebar,.panelhead{margin-bottom:3px}.card small,.modebar span{display:none}.card{padding:2px}.card b{font-size:15px}
+ #fold{top:5px}.compact .pad{bottom:calc(12px + env(safe-area-inset-bottom))}
+}
 </style></head><body><div id="stage"></div>
 <div class="hud top"><div class="seal">✧</div><div class="eyebrow">WINTER CONCERT</div></div>
 <div class="hud title"><h1>雪夜乐团</h1><p>光之圣诞树 · 沉浸式音乐庭院</p></div>
@@ -44,5 +66,5 @@
 <div class="hud bottom"><button id="fold" aria-expanded="true" aria-controls="cards modes" title="切换乐器席 (H)">收起  ⌄</button><div class="modebar" id="modes"><button data-mode="single" aria-pressed="false">单音模式</button><button data-mode="jingle" class="chosen" aria-pressed="true">Jingle Bells 模式</button><select id="section" aria-label="四小节片段"><option value="0">片段 A · 第 1–4 小节</option><option value="4">片段 B · 第 5–8 小节</option></select><span id="modeHint">点击或碰撞加入循环，再点席位停止</span></div><div class="panelhead"><strong>乐器席</strong><span>点击场景或席位 · 同步组合</span><button class="pill" id="clear">停止播放</button></div><div class="cards" id="cards"></div></div>
 <div class="pad" aria-label="移动控制"><button data-key="w">▲</button><button data-key="a">◀</button><button data-key="s">▼</button><button data-key="d">▶</button></div>
 <div class="toast" id="toast"></div><div id="fallback">此场景需要浏览器支持 WebGL。请使用启用硬件加速的现代浏览器。</div>
-<dialog id="about"><button class="pill" id="closeInfo">关闭</button><h2>雪夜乐团</h2><p>按 V 切换全景和雪人右后方视角，按 F 切换全屏，按 H 收起或展开乐器席，按 R 复位。拖动鼠标转向，滚轮缩放。雪人视角下 A 和 D 横移，S 后退。碰到乐器会停下，沿边缘可以绕行。使用方向键、WASD 或触屏方向键移动雪人。碰撞时雪人会弹起、睁大眼睛并挥动双手。</p><p>单音模式下点击或碰撞乐器会播放一个音。Jingle Bells 模式下，点击或碰撞乐器会加入四小节循环。后加入的乐器在下一小节对齐，先前的声部继续演奏。点击正在演奏的席位或场景乐器可停止该声部，点击停止播放可停止全部。</p><p>钢琴伴奏依据 <a href="https://sheetmusicpoint.com/collections/h/heart-songs/j/jingle-bells.pdf" target="_blank" rel="noopener">《Heart Songs》（1909）第 148–149 页</a>转录并移调。旋律参考 <a href="https://commons.wikimedia.org/wiki/File:Jingle_Bells_refrain_vector.svg" target="_blank" rel="noopener">Wikimedia Commons 公版谱</a>。钢琴演奏旋律、和弦与低音八度。大提琴演奏低音，古筝与陶笛演奏旋律，中阮与葫芦丝取和弦音。鼓用鼓心和鼓边音色强调伴奏节奏。七种乐器共享这些谱面材料，音色使用生成的采样。</p></dialog>
+<dialog id="about"><button class="pill" id="closeInfo">关闭</button><h2>雪夜乐团</h2><p>手机上按住方向键移动，单指拖动转向，双指捏合缩放。按 V 切换全景和雪人右后方视角，按 F 切换全屏，按 H 收起或展开乐器席，按 R 复位。拖动鼠标转向，滚轮缩放。雪人视角下 A 和 D 横移，S 后退。碰到乐器会停下，沿边缘可以绕行。使用方向键、WASD 或触屏方向键移动雪人。碰撞时雪人会弹起、睁大眼睛并挥动双手。</p><p>单音模式下点击或碰撞乐器会播放一个音。Jingle Bells 模式下，点击或碰撞乐器会加入四小节循环。后加入的乐器在下一小节对齐，先前的声部继续演奏。点击正在演奏的席位或场景乐器可停止该声部，点击停止播放可停止全部。</p><p>钢琴伴奏依据 <a href="https://sheetmusicpoint.com/collections/h/heart-songs/j/jingle-bells.pdf" target="_blank" rel="noopener">《Heart Songs》（1909）第 148–149 页</a>转录并移调。旋律参考 <a href="https://commons.wikimedia.org/wiki/File:Jingle_Bells_refrain_vector.svg" target="_blank" rel="noopener">Wikimedia Commons 公版谱</a>。钢琴演奏旋律、和弦与低音八度。大提琴演奏低音，古筝与陶笛演奏旋律，中阮与葫芦丝取和弦音。鼓用鼓心和鼓边音色强调伴奏节奏。七种乐器共享这些谱面材料，音色使用生成的采样。</p></dialog>
 <script>__THREE__</script><script>const AUDIO=__AUDIO__; const SCORE=__SCORE__;</script><script>__SCENE__</script></body></html>
