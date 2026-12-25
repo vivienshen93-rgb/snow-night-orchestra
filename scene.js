@@ -10,7 +10,8 @@ renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.35;
 document.querySelector('#stage').appendChild(renderer.domElement);
 const scene=new T.Scene();scene.background=new T.Color(0x10283e);scene.fog=new T.FogExp2(0x10283e,.019);
 const camera=new T.PerspectiveCamera(43,innerWidth/innerHeight,.1,110);
-function fitProjection(){camera.updateProjectionMatrix();camera.projectionMatrix.elements[9]=-.16;camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()}
+let follow=false,panelHeight=180;
+function fitProjection(){camera.updateProjectionMatrix();camera.projectionMatrix.elements[9]=follow?0:-Math.min(.29,panelHeight/innerHeight);camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()}
 fitProjection();
 let seed=43291;function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
 function mat(c,metal=0,rough=.65,em=0,intensity=0){return new T.MeshStandardMaterial({color:c,metalness:metal,roughness:rough,emissive:em,emissiveIntensity:intensity,side:T.DoubleSide})}
@@ -43,7 +44,7 @@ let moonMap=new T.CanvasTexture(mc);moonMap.colorSpace=T.SRGBColorSpace;
 ball(scene,new T.MeshBasicMaterial({map:moonMap,fog:false}),15,10,-39,2.2);
 glow(scene,15,10,-39,0xffe6a5,11,.55);
 // Snowfield and the circular illuminated stage.
-cyl(scene,snow,0,-.33,0,75,75,.55,96);
+cyl(scene,snow,0,-.275,0,75,75,.55,96);
 let stage=group();cyl(stage,ice,0,.12,0,3.48,3.65,.35,80);cyl(stage,gold,0,.32,0,3.38,3.48,.12,80);cyl(stage,snow,0,.44,0,3.32,3.36,.16,80);
 ring(stage,bright,0,.36,0,3.42,.035);ring(stage,gold,0,.535,0,3.05,.025);
 for(let i=0;i<56;i++){let a=i*Math.PI*2/56;ball(stage,i%4?gold:bright,3.49*Math.cos(a),.19,3.49*Math.sin(a),.035,.065,.035)}
@@ -95,22 +96,44 @@ const defs=[
  {id:'drum',name:'鼓',en:'DRUM',color:'#f09387',x:6.7,z:4.7}
 ];
 function face(p,x,y,z,s=1){let f=group(p);f.position.set(x,y,z);f.scale.setScalar(s);for(let k of [-1,1]){ball(f,eye,k*.18,.09,0,.13,.17,.075);ball(f,pupil,k*.18+.025,.085,.067,.058,.095,.035);ball(f,eye,k*.18+.04,.13,.092,.021);ball(f,red,k*.32,-.09,.01,.075,.035,.025);rod(f,dark,[k*.09,.29,0],[k*.27,.32,0],.022)}ball(f,gold,0,-.035,.065,.061,.075,.075);curve(f,dark,[[-.13,-.14,.035],[0,-.22,.07],[.13,-.14,.035]],.025)}
-function limbs(p,spread=.5,hip=.65){for(let k of [-1,1]){let x=k*spread;curve(p,gold,[[k*.25,hip,0],[x,.38,.03],[x+k*.06,.13,.12]],.065);ball(p,dark,x+k*.09,.105,.20,.18,.10,.28);curve(p,gold,[[k*.19,1.15,0],[k*(spread+.06),1.18,0],[k*(spread+.40),.98,.04],[k*(spread+.53),1.28,.12]],.055);ball(p,ivory,k*(spread+.53),1.29,.12,.13,.15,.12)}}
+// Local attachment points inside each shell, ordered like defs.
+const sockets=[[.2,.83,0],[.6,1.24,.2],[.55,1.12,0],[.19,.94,0],[.18,1.01,0],[.15,.84,-.07],[.26,1.02,0]];
+const up=V(0,1,0);
+function limbs(p,spread,i){
+ const [width,height,z]=sockets[i];
+ p.userData.legs=[];
+ for(const k of [-1,1]){
+  const x=k*spread, knee=V(x,.38,.03);
+  const thigh=cyl(p.parent,gold,0,0,0,.063,.063,1,12);
+  p.userData.legs.push({thigh,knee,hip:V(k*width,height,z),delta:V()});
+  ball(p.parent,gold,x,.38,.03,.078);
+  rod(p.parent,gold,knee.toArray(),[x+k*.06,.11,.15],.065);
+  ball(p.parent,dark,x+k*.09,.10,.20,.18,.10,.28);
+  curve(p,gold,[[k*(i===5?.15:.19),1.15,i===5?-.07:0],[k*(spread+.06),1.18,0],[k*(spread+.40),.98,.04],[k*(spread+.53),1.28,.12]],.055);
+  ball(p,ivory,k*(spread+.53),1.29,.12,.13,.15,.12)
+ }
+}
+function poseLegs(body){
+ for(const {thigh,knee,hip,delta} of body.userData.legs){
+  delta.copy(hip).applyQuaternion(body.quaternion).add(body.position).sub(knee);
+  thigh.position.copy(knee).addScaledVector(delta,.5);
+  thigh.scale.y=delta.length();
+  thigh.quaternion.setFromUnitVectors(up,delta.normalize());
+ }
+}
 function celloBody(p){let s=new T.Shape();s.moveTo(0,.65);s.bezierCurveTo(-.57,.58,-.64,1.0,-.36,1.25);s.bezierCurveTo(-.19,1.42,-.47,1.57,-.42,1.85);s.bezierCurveTo(-.36,2.14,-.13,2.12,0,2.12);s.bezierCurveTo(.13,2.12,.36,2.14,.42,1.85);s.bezierCurveTo(.47,1.57,.19,1.42,.36,1.25);s.bezierCurveTo(.64,1,.57,.58,0,.65);return mesh(new T.ExtrudeGeometry(s,{depth:.24,bevelEnabled:true,bevelSize:.06,bevelThickness:.05,bevelSegments:3}),amber,p,0,0,-.13)}
 function grand(p){let s=new T.Shape();s.moveTo(-.95,-.55);s.lineTo(.9,-.55);s.lineTo(.9,-.1);s.bezierCurveTo(.7,.1,.22,.0,.15,.5);s.bezierCurveTo(.0,.95,-.6,.88,-.95,.75);s.closePath();let o=mesh(new T.ExtrudeGeometry(s,{depth:.28,bevelEnabled:true,bevelSize:.04,bevelThickness:.035}),dark,p,0,1.15,0);o.rotation.x=-Math.PI/2;return o}
 let actors=[],drumStick=null;
 defs.forEach((d,i)=>{
  let root=group();root.position.set(d.x,0,d.z);root.rotation.y=Math.atan2(-d.x,14-d.z)*.38;let body=group(root);
  let shadow=mesh(new T.CircleGeometry(1,32),new T.MeshBasicMaterial({color:0x264458,transparent:true,opacity:.26,depthWrite:false}),root,0,.006,0);shadow.rotation.x=-Math.PI/2;shadow.scale.set(1,.63,1);shadow.castShadow=false;
- if(i===0||i===2){cyl(root,wood,0,.23,-.21,.31,.36,.4,20);ball(root,red,0,.46,-.21,.39,.10,.34);ring(root,gold,0,.42,-.21,.32,.025)}
- if(i===4){ball(root,teal,-.78,.14,-.04,.77,.14,.35);ring(root,gold,-.78,.16,-.04,.26,.015)}
- if(i===0){limbs(body,.38,.72);celloBody(body);box(body,wood,0,2.37,0,.13,.7,.16);box(body,dark,0,2.15,.16,.105,.55,.045);ball(body,wood,0,2.77,0,.12,.15,.12);for(let k of [-1,1])rod(body,gold,[k*.08,2.61,0],[k*.22,2.61,0],.035);face(body,0,1.66,.19,.74);for(let k of [-1,1])curve(body,dark,[[k*.29,1.42,.19],[k*.23,1.24,.20],[k*.31,1.08,.19]],.025);rod(body,gold,[-.67,1.02,.26],[.68,1.65,.26],.024)}
- if(i===1){limbs(body,.72,.58);grand(body);box(body,ivory,0,1.19,.64,1.75,.13,.34);for(let n=0;n<15;n++){let x=-.82+n*.117;box(body,eye,x,1.27,.69,.107,.055,.28);if(![2,6].includes(n%7))box(body,pupil,x+.052,1.32,.60,.055,.08,.18)}for(let x of [-.72,.65])for(let z of [-.4,.35])rod(body,gold,[x,.15,z],[x,1.13,z],.065);let lid=box(body,dark,-.14,1.63,-.08,1.55,.075,1.15);lid.rotation.z=.22;face(body,-.18,1.69,.51,.78)}
- if(i===2){limbs(body,.7,.62);let g=group(body);g.position.y=1.12;g.rotation.x=.26;box(g,wood,0,0,0,2.05,.22,.65);box(g,amber,0,.12,0,1.95,.06,.61);for(let n=0;n<14;n++){let z=-.26+n*.04;rod(g,gold,[-.92,.17,z],[.92,.17,z],.009);let x=-.54+n*.07;box(g,ivory,x,.18,z,.035,.1,.025)}face(body,0,.98,.36,.66)}
- if(i===3){limbs(body,.43,.65);let o=cyl(body,amber,0,1.27,0,.54,.54,.23,40);o.rotation.x=Math.PI/2;let r=mesh(new T.TorusGeometry(.49,.033,8,48),gold,body,0,1.27,.13);box(body,wood,0,2.03,0,.15,.92,.16);box(body,dark,0,2.5,0,.21,.22,.16);for(let k of [-1,1])for(let y of [2.45,2.57])ball(body,gold,k*.15,y,0,.065);face(body,0,1.34,.17,.8)}
- if(i===4){limbs(body,.43,.62);let o=ball(body,clay,0,1.27,0,.52,.45,.31);let mouth=ball(body,clay,0,1.57,-.08,.19,.29,.17);for(let n=0;n<5;n++)ball(body,dark,-.35+n*.17,1.00,.24,.052,.05,.025);face(body,0,1.40,.27,.68)}
- if(i===5){limbs(body,.36,.6);ball(body,amber,0,1.66,0,.24,.35,.23);ball(body,amber,0,1.95,0,.16,.20,.16);cyl(body,gold,0,2.16,0,.07,.08,.18,12);for(let k=-1;k<=1;k++){let x=k*.15;rod(body,wood,[x,.73,-.07],[x,1.65,-.07],.055);ring(body,gold,x,.76,-.07,.055,.018)}face(body,0,1.66,.19,.48)}
- if(i===6){limbs(body,.46,.59);let o=cyl(body,red,0,1.22,0,.52,.52,.64,40);cyl(body,ivory,0,1.56,0,.53,.53,.075,40);ring(body,gold,0,.9,0,.51,.045);ring(body,gold,0,1.55,0,.52,.045);for(let n=0;n<14;n++){let a=n*6.283/14,b=a+6.283/14;rod(body,gold,[.51*Math.cos(a),.92,.51*Math.sin(a)],[.51*Math.cos(b),1.53,.51*Math.sin(b)],.018)}face(body,0,1.24,.49,.7);drumStick=group(body);drumStick.position.set(-.6,1.2,.2);rod(drumStick,wood,[0,0,0],[-.27,.46,.02],.035);ball(drumStick,ivory,-.27,.46,.02,.09)}
+ if(i===0){limbs(body,.38,i);celloBody(body);box(body,wood,0,2.37,0,.13,.7,.16);box(body,dark,0,2.15,.16,.105,.55,.045);ball(body,wood,0,2.77,0,.12,.15,.12);for(let k of [-1,1])rod(body,gold,[k*.08,2.61,0],[k*.22,2.61,0],.035);face(body,0,1.66,.19,.74);for(let k of [-1,1])curve(body,dark,[[k*.29,1.42,.19],[k*.23,1.24,.20],[k*.31,1.08,.19]],.025);rod(body,gold,[-.67,1.02,.26],[.68,1.65,.26],.024)}
+ if(i===1){limbs(body,.72,i);grand(body);box(body,ivory,0,1.19,.64,1.75,.13,.34);for(let n=0;n<15;n++){let x=-.82+n*.117;box(body,eye,x,1.27,.69,.107,.055,.28);if(![2,6].includes(n%7))box(body,pupil,x+.052,1.32,.60,.055,.08,.18)}let lid=box(body,dark,-.14,1.63,-.08,1.55,.075,1.15);lid.rotation.z=.22;face(body,-.18,1.69,.51,.78)}
+ if(i===2){limbs(body,.7,i);let g=group(body);g.position.y=1.12;g.rotation.x=.26;box(g,wood,0,0,0,2.05,.22,.65);box(g,amber,0,.12,0,1.95,.06,.61);for(let n=0;n<14;n++){let z=-.26+n*.04;rod(g,gold,[-.92,.17,z],[.92,.17,z],.009);let x=-.54+n*.07;box(g,ivory,x,.18,z,.035,.1,.025)}face(body,0,.98,.36,.66)}
+ if(i===3){limbs(body,.43,i);let o=cyl(body,amber,0,1.27,0,.54,.54,.23,40);o.rotation.x=Math.PI/2;let r=mesh(new T.TorusGeometry(.49,.033,8,48),gold,body,0,1.27,.13);box(body,wood,0,2.03,0,.15,.92,.16);box(body,dark,0,2.5,0,.21,.22,.16);for(let k of [-1,1])for(let y of [2.45,2.57])ball(body,gold,k*.15,y,0,.065);face(body,0,1.34,.17,.8)}
+ if(i===4){limbs(body,.43,i);let o=ball(body,clay,0,1.27,0,.52,.45,.31);let mouth=ball(body,clay,0,1.57,-.08,.19,.29,.17);for(let n=0;n<5;n++)ball(body,dark,-.35+n*.17,1.00,.24,.052,.05,.025);face(body,0,1.40,.27,.68)}
+ if(i===5){limbs(body,.36,i);ball(body,amber,0,1.66,0,.24,.35,.23);ball(body,amber,0,1.95,0,.16,.20,.16);cyl(body,gold,0,2.16,0,.07,.08,.18,12);for(let k=-1;k<=1;k++){let x=k*.15;rod(body,wood,[x,.73,-.07],[x,1.65,-.07],.055);ring(body,gold,x,.76,-.07,.055,.018)}face(body,0,1.66,.19,.48)}
+ if(i===6){limbs(body,.46,i);let o=cyl(body,red,0,1.22,0,.52,.52,.64,40);cyl(body,ivory,0,1.56,0,.53,.53,.075,40);ring(body,gold,0,.9,0,.51,.045);ring(body,gold,0,1.55,0,.52,.045);for(let n=0;n<14;n++){let a=n*6.283/14,b=a+6.283/14;rod(body,gold,[.51*Math.cos(a),.92,.51*Math.sin(a)],[.51*Math.cos(b),1.53,.51*Math.sin(b)],.018)}face(body,0,1.24,.49,.7);drumStick=group(body);drumStick.position.set(-.6,1.2,.2);rod(drumStick,wood,[0,0,0],[-.27,.46,.02],.035);ball(drumStick,ivory,-.27,.46,.02,.09)}
  root.traverse(o=>{if(o.isMesh)o.userData.actor=i});actors.push({root,body,shadow,def:d});
 });
 // Batch the static ornament spheres to keep interaction responsive.
@@ -161,39 +184,132 @@ function snowReact(){
  for(let i=0;i<18;i++){puffPos.set([p.x, .7+rnd()*.35,p.z],i*3);puffVel[i].set((rnd()-.5)*2,rnd()*1.4+.3,(rnd()-.5)*2)}
  puff.visible=true;puffGeo.attributes.position.needsUpdate=true
 }
-visitor.scale.setScalar(1.12);visitor.position.set(2.6,0,4.4);visitor.rotation.y=.25;
+visitor.scale.setScalar(1.12);visitor.position.set(2.6,0,9.45);visitor.rotation.y=Math.PI+.17;
 /* AUDIO_TRANSPORT */
 // Orbit, zoom and picking.
-let target=V(0,2.7,1.7),yaw=.08,pitch=.29,dist=22.5,drag=null,mouse=new T.Vector2(),ray=new T.Raycaster(),keys=new Set(),moved=false;
-function reset(){target.set(0,2.7,1.7);yaw=.08;pitch=.29;dist=22.5;visitor.position.set(2.6,0,4.4);visitor.rotation.y=.25;visitor.visible=true;reactionUntil=0;puff.visible=false;keys.clear()}
+let target=V(0,2.7,1.7),yaw=.08,pitch=.29,dist=25.5,drag=null,mouse=new T.Vector2(),ray=new T.Raycaster(),keys=new Set(),moved=false;
+const viewButton=document.querySelector('#view'), fold=document.querySelector('#fold'),screenButton=document.querySelector('#screen');
+const panel=document.querySelector('.bottom');
+function foldPanel(closed){
+ document.body.classList.toggle('compact',closed);
+ fold.setAttribute('aria-expanded',String(!closed));
+ fold.textContent=closed?'♬  乐器席  ⌃':'收起  ⌄';
+}
+fold.onclick=()=>foldPanel(!document.body.classList.contains('compact'));
+new ResizeObserver(()=>{
+ panelHeight=panel.offsetHeight+20;
+ document.body.style.setProperty('--panel',panel.offsetHeight+'px');
+ fitProjection();
+}).observe(panel);
+screenButton.onclick=async()=>{
+ try{
+  if(document.fullscreenElement)await document.exitFullscreen();
+  else await document.documentElement.requestFullscreen();
+ }catch{toast('浏览器未允许全屏，可按 F11')}
+};
+document.addEventListener('fullscreenchange',()=>{
+ screenButton.textContent=document.fullscreenElement?'退出全屏':'全屏';
+ if(document.fullscreenElement)foldPanel(true);
+});
+let wasExpanded=false;
+let heading=0,tilt=.24,range=3.5;
+function setView(enabled){
+ if(follow&&!enabled&&wasExpanded&&!document.fullscreenElement)foldPanel(false);
+ follow=enabled;
+ if(follow){
+  wasExpanded=!document.body.classList.contains("compact");
+  heading=visitor.rotation.y-Math.PI;
+  tilt=.24;range=3.5;
+  foldPanel(true);
+ }
+ viewButton.textContent=follow?'全景视角':'雪人视角';
+ camera.near=.1;camera.fov=follow?58:43;
+ fitProjection();
+}
+viewButton.onclick=()=>setView(!follow);
+function updateCamera(){
+ if(!follow){
+  const r=dist*Math.max(1,1.1/camera.aspect,Math.min(1.5,680/innerHeight));
+  camera.position.set(target.x+Math.sin(yaw)*Math.cos(pitch)*r,target.y+Math.sin(pitch)*r,target.z+Math.cos(yaw)*Math.cos(pitch)*r);
+  camera.lookAt(target);
+  return;
+ }
+ // Offset both ends to keep the snowman left of the sightline.
+ const back=V(Math.sin(heading),0,Math.cos(heading)),right=V(back.z,0,-back.x);
+ const aim=visitor.position.clone().addScaledVector(right,Math.min(.95,camera.aspect*.67));
+ aim.y=1.04;
+ camera.position.copy(aim).addScaledVector(back,range);
+ camera.position.y+=range*Math.tan(tilt);
+ camera.lookAt(aim);
+ // Clip foreground objects behind the player when the camera backs into them.
+ const near=Math.max(.1,range/Math.cos(tilt)-1.35);
+ if(camera.near!==near){camera.near=near;fitProjection()}
+}
+function reset(){setView(false);actors.forEach(a=>a.touching=false);target.set(0,2.7,1.7);yaw=.08;pitch=.29;dist=25.5;visitor.position.set(2.6,0,9.45);visitor.rotation.y=Math.PI+.17;visitor.visible=true;reactionUntil=0;puff.visible=false;keys.clear()}
 document.querySelector('#reset').onclick=()=>{reset();toast('视角已复位')};
-document.querySelector('#info').onclick=()=>document.querySelector('#about').showModal();
+document.querySelector('#info').onclick=()=>{keys.clear();document.querySelector('#about').showModal()};
 document.querySelector('#closeInfo').onclick=()=>document.querySelector('#about').close();
 let snowOn=true;document.querySelector('#snow').onclick=()=>{snowOn=!snowOn;flakes.visible=snowOn;document.querySelector('#snow').textContent=snowOn?'❄ 飘雪':'❄ 停雪'};
 function pick(x,y){mouse.set(x/innerWidth*2-1,-y/innerHeight*2+1);ray.setFromCamera(mouse,camera);let found=ray.intersectObjects(actors.map(a=>a.root),true);return found.length?found[0].object.userData.actor:undefined}
 let el=renderer.domElement;
-el.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,px:e.clientX,py:e.clientY};moved=false;el.setPointerCapture(e.pointerId)});
-el.addEventListener('pointermove',e=>{if(drag){let dx=e.clientX-drag.px,dy=e.clientY-drag.py;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>5)moved=true;if(moved){yaw-=dx*.006;pitch=Math.max(.09,Math.min(1.28,pitch+dy*.005))}drag.px=e.clientX;drag.py=e.clientY}else{el.style.cursor=pick(e.clientX,e.clientY)!==undefined?'pointer':'grab'}});
+el.addEventListener('pointerdown',e=>{document.activeElement.blur();drag={x:e.clientX,y:e.clientY,px:e.clientX,py:e.clientY};moved=false;el.setPointerCapture(e.pointerId)});
+el.addEventListener('pointermove',e=>{if(drag){let dx=e.clientX-drag.px,dy=e.clientY-drag.py;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>5)moved=true;if(moved&&follow){heading-=dx*.006;tilt=Math.max(.04,Math.min(.82,tilt+dy*.005))}else if(moved){yaw-=dx*.006;pitch=Math.max(.09,Math.min(1.28,pitch+dy*.005))}drag.px=e.clientX;drag.py=e.clientY}else{el.style.cursor=pick(e.clientX,e.clientY)!==undefined?'pointer':'grab'}});
 el.addEventListener('pointerup',e=>{if(drag&&!moved){let i=pick(e.clientX,e.clientY);if(i!==undefined)toggleInstrument(i)}drag=null});
 el.addEventListener('pointercancel',()=>drag=null);
-el.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(10,Math.min(38,dist*Math.exp(e.deltaY*.001)))},{passive:false});
-window.addEventListener('keydown',e=>{if(document.querySelector('#about').open)return;let k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){e.preventDefault();keys.add(k);visitor.visible=true}});
+el.addEventListener('wheel',e=>{e.preventDefault();if(follow)range=Math.max(2.65,Math.min(6,range*Math.exp(e.deltaY*.001)));else dist=Math.max(10,Math.min(38,dist*Math.exp(e.deltaY*.001)))},{passive:false});
+window.addEventListener('keydown',e=>{if(document.querySelector('#about').open)return;if(e.ctrlKey||e.altKey||e.metaKey)return;
+ let k=e.key.toLowerCase();
+ const shortcut={v:viewButton,h:fold,f:screenButton,r:document.querySelector('#reset')}[k];
+ if(shortcut){if(!e.repeat)shortcut.click();return}
+ if(e.target.tagName==='SELECT'&&k.startsWith('arrow'))return;
+ if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){e.preventDefault();keys.add(k);visitor.visible=true}});
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>keys.clear());
 document.querySelectorAll('.pad button').forEach(b=>{let k=b.dataset.key;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(k);visitor.visible=true};b.onpointerup=b.onpointercancel=()=>keys.delete(k)});
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;fitProjection();renderer.setSize(innerWidth,innerHeight)});
 let clock=new T.Clock(),elapsed=0,startTime=performance.now();
+// Rounded footprints in each instrument's local XZ plane. Movement per
+// frame is capped at .136, well below the snowman's collision radius.
+const footprints=[[.53,.32],[1,.84],[1.05,.46],[.55,.27],[.54,.34],[.42,.24],[.55,.55]];
+function resolveContacts(reverse,now){
+ const p=visitor.position,radius=.56;
+ for(let pass=0;pass<4;pass++){
+  if(p.length()<4.05)p.setLength(4.05);
+  actors.forEach((actor,i)=>{
+   const {root}=actor,[w,d]=footprints[i];
+   const c=Math.cos(root.rotation.y),s=Math.sin(root.rotation.y);
+   const x=p.x-root.position.x,z=p.z-root.position.z;
+   const u=c*x-s*z,v=s*x+c*z;
+   const dx=u-T.MathUtils.clamp(u,-w,w),dz=v-T.MathUtils.clamp(v,-d,d);
+   const distance=Math.hypot(dx,dz);
+   if(distance>radius+.1)actor.touching=false;
+   if(distance>=radius)return;
+   const push=radius-distance;
+   p.x+=push*(c*dx+s*dz)/distance;
+   p.z+=push*(c*dz-s*dx)/distance;
+   if(!actor.touching&&now-lastHit[i]>850){
+    lastHit[i]=now;
+    hitInstrument(i,reverse);
+    snowReact();
+   }
+   actor.touching=true;
+  });
+ }
+}
 function frame(){
  requestAnimationFrame(frame);let dt=Math.min(clock.getDelta(),.04);elapsed+=dt;let now=performance.now();
- let scale=Math.max(1,1.1/(innerWidth/innerHeight));
- camera.position.set(target.x+Math.sin(yaw)*Math.cos(pitch)*dist*scale,target.y+Math.sin(pitch)*dist*scale,target.z+Math.cos(yaw)*Math.cos(pitch)*dist*scale);camera.lookAt(target);
  let reveal=Math.min(1,(now-startTime)/3800);for(let g of ribbonParts)g.setDrawRange(0,Math.floor(600*reveal)*6);
  topper.visible=reveal>.93;bulbs.forEach((b,i)=>b.material.opacity=(.43+.16*Math.sin(elapsed*2+i))*Math.min(1,reveal*1.7));
  document.querySelector('#status').textContent=reveal<1?'光带点亮中':running?(full?'全曲合奏中':'四小节声部播放中'):'雪夜庭院';
  if(snowOn){for(let i=0;i<N;i++){sp[i*3]+=(Math.sin(elapsed*.8+i)*.15+.10)*dt;sp[i*3+1]-=speed[i]*dt;if(sp[i*3+1]<-.2)sp[i*3+1]=15.5;if(sp[i*3]>19)sp[i*3]=-19}snowGeo.attributes.position.needsUpdate=true}
  let f=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0),side=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0);
  visitorMoving=!!(f||side);
- if(visitorMoving){let v=V(Math.cos(yaw)*side-Math.sin(yaw)*f,0,-Math.sin(yaw)*side-Math.cos(yaw)*f).normalize();visitor.rotation.y=Math.atan2(v.x,v.z);visitor.position.addScaledVector(v,dt*3.4);visitor.position.x=Math.max(-13,Math.min(13,visitor.position.x));visitor.position.z=Math.max(-12,Math.min(13,visitor.position.z));if(visitor.position.length()<3.6)visitor.position.normalize().multiplyScalar(3.6)}
- if(visitor.visible)actors.forEach((a,i)=>{let d=Math.hypot(visitor.position.x-a.root.position.x,visitor.position.z-a.root.position.z);if(d<.95&&now-lastHit[i]>850){lastHit[i]=now;let reverse=f<0;hitInstrument(i,reverse);snowReact();let v=visitor.position.clone().sub(a.root.position);v.y=0;if(v.length()>.01){v.normalize().multiplyScalar(.98);visitor.position.x=a.root.position.x+v.x;visitor.position.z=a.root.position.z+v.z}}});
+ if(follow)visitor.rotation.y=heading+Math.PI;
+ if(visitorMoving){
+  const angle=follow?heading:yaw;
+  let v=V(Math.cos(angle)*side-Math.sin(angle)*f,0,-Math.sin(angle)*side-Math.cos(angle)*f).normalize();
+  if(!follow)visitor.rotation.y=Math.atan2(v.x,v.z);
+  visitor.position.addScaledVector(v,dt*3.4);visitor.position.x=Math.max(-13,Math.min(13,visitor.position.x));visitor.position.z=Math.max(-12,Math.min(13,visitor.position.z));}
+ resolveContacts(f<0,now);
  let startled=now<reactionUntil,react=startled?Math.max(0,1-(reactionUntil-now)/850):0;
  let kick=startled?Math.sin(Math.PI*react):0;
  walkPhase+=dt*(visitorMoving?12:2);
@@ -204,7 +320,7 @@ function frame(){
  eyes.forEach(o=>o.scale.y=.055*(1+kick*.65));
  smile.visible=!startled;surprised.visible=startled;
  arms.forEach((a,i)=>{let k=i?1:-1;a.rotation.z=k*(kick*1.1+step*.16)});
- feet.forEach((f,i)=>{f.position.z=(i?1:-1)*step*.13;f.position.y=.16+Math.max(0,(i?1:-1)*step)*.09});
+ feet.forEach((f,i)=>{f.position.z=(i?1:-1)*step*.13;f.position.y=.13+Math.max(0,(i?1:-1)*step)*.09});
  scarfTail.rotation.z=-.3+step*.13+kick*.45;
  if(puff.visible){if(!startled)puff.visible=false;else{for(let i=0;i<18;i++){puffPos[i*3]+=puffVel[i].x*dt;puffPos[i*3+1]+=puffVel[i].y*dt;puffPos[i*3+2]+=puffVel[i].z*dt;puffVel[i].y-=2.5*dt}puffGeo.attributes.position.needsUpdate=true;puff.material.opacity=.9*(1-react)}}
  actors.forEach((a,i)=>{
@@ -213,11 +329,13 @@ function frame(){
   // Keep the performer moving through rests while its part is enabled.
   let beat=playing?(ac.currentTime-origin)/BEAT:0,groove=beat*Math.PI;
   let bob=playing?.065*Math.abs(Math.sin(groove)):0;
-  a.body.position.y=(i===4?.28:0)+.018*Math.sin(elapsed*1.6+i)+bob+(striking?.035*Math.abs(Math.sin(elapsed*15)):0);
-  a.body.rotation.z=(i===4?1.25:0)+(playing?.105*Math.sin(groove+i*.65):.012*Math.sin(elapsed*1.5+i))+(striking?.025*Math.sin(elapsed*13+i):0);
+  a.body.position.y=.018*Math.sin(elapsed*1.6+i)+bob+(striking?.035*Math.abs(Math.sin(elapsed*15)):0);
+  a.body.rotation.z=(playing?.105*Math.sin(groove+i*.65):.012*Math.sin(elapsed*1.5+i))+(striking?.025*Math.sin(elapsed*13+i):0);
+  poseLegs(a.body);
   if(i===6&&drumStick)drumStick.rotation.z=playing?-.55*Math.pow(Math.max(0,Math.sin(beat*2*Math.PI)),2):0;
   if(!striking)document.querySelectorAll('.card')[i].classList.remove('hit');
  });
+ updateCamera();
  renderer.render(scene,camera);
 }
 frame();

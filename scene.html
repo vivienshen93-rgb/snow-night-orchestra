@@ -5,13 +5,44 @@
 .help{background:#10283cba;border:1px solid #ffffff25;padding:8px 12px;border-radius:12px;backdrop-filter:blur(8px)}.status{background:#10283cba;border-radius:18px;padding:7px 12px}dialog{color:#f5f0df;background:#10283c;border:1px solid #b8cde34d;border-radius:20px;max-width:min(460px,90vw);padding:24px;line-height:1.65}dialog::backdrop{background:#07162299}dialog a{color:#f4cf83}dialog h2{font-family:Georgia,'Songti SC',serif;font-weight:500;margin:0 0 10px}dialog p{font-size:14px;color:#cbdbe4}dialog .pill{float:right}
 .pad{display:none;position:fixed;left:12px;bottom:112px;grid-template-columns:repeat(3,32px);gap:3px;touch-action:none}.pad button{width:32px;height:32px;border:1px solid #ffffff45;border-radius:9px;background:#10283cce;touch-action:none}.pad button:first-child{grid-column:2}.pad button:nth-child(2){grid-column:1}@media(pointer:coarse){.pad{display:grid}.help{display:none}.status{bottom:118px}}
 .modebar{display:flex;align-items:center;gap:7px;margin-bottom:11px;flex-wrap:wrap}.modebar button,.modebar select{font:inherit;font-size:12px;border:1px solid #ffffff30;color:#d9e5ec;background:#183247;border-radius:16px;padding:6px 12px;pointer-events:auto}.modebar button.chosen{background:#e8c47f;color:#302316;border-color:#ffe1a2;font-weight:700}.modebar select:disabled{opacity:.45}.modebar span{font-size:11px;color:#b9cbd6;margin-left:auto}.help{bottom:200px}.status{bottom:200px}.pad{bottom:155px}@media(max-width:700px){.modebar{gap:4px;margin-bottom:7px}.modebar button,.modebar select{font-size:10px;padding:5px 7px}.modebar span{display:none}.help,.status{bottom:155px}.pad{bottom:155px}}
+
+.bottom,.tools .pill:not(.gold),.help,.status{
+ background:linear-gradient(130deg,#eefaff24,#d7e8ff07),#0b233c70;
+ border:1px solid #ffffff55;box-shadow:inset 0 1px 1px #ffffff38,0 10px 32px #03152733;
+ -webkit-backdrop-filter:blur(24px) saturate(155%);backdrop-filter:blur(24px) saturate(155%);
+ color:white;text-shadow:0 1px 4px #06172a88
+}
+.bottom{border-radius:26px;padding:12px;width:min(900px,96vw)}
+.modebar{padding-right:76px;margin-bottom:9px}
+.modebar button,.modebar select,.card,#fold,#clear{background:#07192e38;border:1px solid #ffffff42;color:white}
+.modebar option{background:#183247}
+.card{border-radius:16px;padding:6px 1px}
+.card small,.modebar span,.panelhead{color:#eef7ff}
+.card.on,.card.hit{background:#ffffff30;border-color:var(--c)}
+.card:hover,#fold:hover,.tools .pill:not(.gold):hover{background:#ffffff35}
+.panelhead{margin:0 3px 7px;justify-content:start;gap:14px}
+#clear{margin-left:auto;padding:4px 12px;font-size:12px}
+#fold{position:absolute;right:12px;top:12px;padding:6px 12px;border-radius:24px;font-size:12px}
+.help,.status,.pad{bottom:calc(var(--panel,180px) + 30px)}
+.compact .bottom{width:auto;padding:0;overflow:hidden}
+.compact #fold{position:static;background:transparent;border:none;padding:10px 22px;font-size:14px}
+.compact :is(.cards,.panelhead,.modebar,.help,.status,.title,.top){display:none}
+@media(max-width:920px){.modebar span,.eyebrow,.seal{display:none}.tools{right:12px;top:12px}.title{top:55px;left:16px}.pill{padding:7px 9px;font-size:12px}}
+@media(max-width:600px){
+ .tools{gap:3px;left:5px;right:5px;justify-content:center;flex-wrap:wrap}.tools .pill{font-size:10px;padding:7px 6px}
+ .bottom{padding:8px;border-radius:19px}.panelhead span,.status,.help,.title p{display:none}
+ .modebar{padding-right:54px}.modebar button,.modebar select{padding:5px 4px;font-size:10px}
+ #fold{right:7px;top:8px;padding:5px 6px;font-size:10px}.card{font-size:11px;border-radius:11px}
+ .pad{bottom:calc(var(--panel,150px) + 16px)}
+}
+@media(max-height:570px){.help,.title,.top,.status{display:none}.bottom{bottom:6px}.tools{top:6px}}
 </style></head><body><div id="stage"></div>
 <div class="hud top"><div class="seal">✧</div><div class="eyebrow">WINTER CONCERT</div></div>
 <div class="hud title"><h1>雪夜乐团</h1><p>光之圣诞树 · 沉浸式音乐庭院</p></div>
-<div class="hud tools"><button class="pill" id="info">说明</button><button class="pill" id="snow">❄ 飘雪</button><button class="pill" id="reset">复位</button><button class="pill gold" id="concert">▶ 副歌合奏</button></div>
-<div class="hud help">拖动旋转 · 滚轮缩放<br>W A S D / 方向键移动雪人，碰撞乐器<br>点击多个乐器组合演奏</div><div class="hud status" id="status">光带点亮中</div>
-<div class="hud bottom"><div class="modebar"><button data-mode="single" aria-pressed="false">单音模式</button><button data-mode="jingle" class="chosen" aria-pressed="true">Jingle Bells 模式</button><select id="section" aria-label="四小节片段"><option value="0">片段 A · 第 1–4 小节</option><option value="4">片段 B · 第 5–8 小节</option></select><span id="modeHint">点击或碰撞加入循环，再点席位停止</span></div><div class="panelhead"><strong>乐器席</strong><span>点击场景或席位 · 同步组合</span><button class="pill" id="clear">停止播放</button></div><div class="cards" id="cards"></div></div>
+<div class="hud tools"><button class="pill" id="view" title="切换视角 (V)">雪人视角</button><button class="pill" id="screen" title="切换全屏 (F)">全屏</button><button class="pill" id="info">说明</button><button class="pill" id="snow">❄ 飘雪</button><button class="pill" id="reset">复位</button><button class="pill gold" id="concert">▶ 副歌合奏</button></div>
+<div class="hud help">WASD 移动　拖动转向　滚轮缩放<br>V 视角　F 全屏　H 乐器席　R 复位</div><div class="hud status" id="status">光带点亮中</div>
+<div class="hud bottom"><button id="fold" aria-expanded="true" aria-controls="cards modes" title="切换乐器席 (H)">收起  ⌄</button><div class="modebar" id="modes"><button data-mode="single" aria-pressed="false">单音模式</button><button data-mode="jingle" class="chosen" aria-pressed="true">Jingle Bells 模式</button><select id="section" aria-label="四小节片段"><option value="0">片段 A · 第 1–4 小节</option><option value="4">片段 B · 第 5–8 小节</option></select><span id="modeHint">点击或碰撞加入循环，再点席位停止</span></div><div class="panelhead"><strong>乐器席</strong><span>点击场景或席位 · 同步组合</span><button class="pill" id="clear">停止播放</button></div><div class="cards" id="cards"></div></div>
 <div class="pad" aria-label="移动控制"><button data-key="w">▲</button><button data-key="a">◀</button><button data-key="s">▼</button><button data-key="d">▶</button></div>
 <div class="toast" id="toast"></div><div id="fallback">此场景需要浏览器支持 WebGL。请使用启用硬件加速的现代浏览器。</div>
-<dialog id="about"><button class="pill" id="closeInfo">关闭</button><h2>雪夜乐团</h2><p>拖动旋转，滚轮缩放。使用方向键、WASD 或触屏方向键移动雪人。碰撞时雪人会弹起、睁大眼睛并挥动双手。</p><p>单音模式下点击或碰撞乐器会播放一个音。Jingle Bells 模式下，点击或碰撞乐器会加入四小节循环。后加入的乐器在下一小节对齐，先前的声部继续演奏。点击正在演奏的席位或场景乐器可停止该声部，点击停止播放可停止全部。</p><p>钢琴伴奏依据 <a href="https://sheetmusicpoint.com/collections/h/heart-songs/j/jingle-bells.pdf" target="_blank" rel="noopener">《Heart Songs》（1909）第 148–149 页</a>转录并移调。旋律参考 <a href="https://commons.wikimedia.org/wiki/File:Jingle_Bells_refrain_vector.svg" target="_blank" rel="noopener">Wikimedia Commons 公版谱</a>。钢琴演奏旋律、和弦与低音八度。大提琴演奏低音，古筝与陶笛演奏旋律，中阮与葫芦丝取和弦音。鼓用鼓心和鼓边音色强调伴奏节奏。七种乐器共享这些谱面材料，音色使用生成的采样。</p></dialog>
+<dialog id="about"><button class="pill" id="closeInfo">关闭</button><h2>雪夜乐团</h2><p>按 V 切换全景和雪人右后方视角，按 F 切换全屏，按 H 收起或展开乐器席，按 R 复位。拖动鼠标转向，滚轮缩放。雪人视角下 A 和 D 横移，S 后退。碰到乐器会停下，沿边缘可以绕行。使用方向键、WASD 或触屏方向键移动雪人。碰撞时雪人会弹起、睁大眼睛并挥动双手。</p><p>单音模式下点击或碰撞乐器会播放一个音。Jingle Bells 模式下，点击或碰撞乐器会加入四小节循环。后加入的乐器在下一小节对齐，先前的声部继续演奏。点击正在演奏的席位或场景乐器可停止该声部，点击停止播放可停止全部。</p><p>钢琴伴奏依据 <a href="https://sheetmusicpoint.com/collections/h/heart-songs/j/jingle-bells.pdf" target="_blank" rel="noopener">《Heart Songs》（1909）第 148–149 页</a>转录并移调。旋律参考 <a href="https://commons.wikimedia.org/wiki/File:Jingle_Bells_refrain_vector.svg" target="_blank" rel="noopener">Wikimedia Commons 公版谱</a>。钢琴演奏旋律、和弦与低音八度。大提琴演奏低音，古筝与陶笛演奏旋律，中阮与葫芦丝取和弦音。鼓用鼓心和鼓边音色强调伴奏节奏。七种乐器共享这些谱面材料，音色使用生成的采样。</p></dialog>
 <script>__THREE__</script><script>const AUDIO=__AUDIO__; const SCORE=__SCORE__;</script><script>__SCENE__</script></body></html>

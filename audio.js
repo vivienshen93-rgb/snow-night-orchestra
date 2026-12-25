@@ -2,7 +2,7 @@
 const BEAT=.6, BAR=4*BEAT;
 let ac=null,master=null,buffers=[],loading=null,mode='jingle',section=0;
 let running=false,origin=0,nextBar=0,full=false,voices=new Map(),nodes=Array.from({length:7},()=>new Set());
-let pulseUntil=Array(7).fill(0),lastHit=Array(7).fill(0),toastTimer;
+let pulseUntil=Array(7).fill(0),lastHit=Array(7).fill(-Infinity),toastTimer;
 const cards=document.querySelector('#cards'),concert=document.querySelector('#concert');
 function toast(s){let e=document.querySelector('#toast');e.textContent=s;e.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.classList.remove('show'),1600)}
 function initAudio(){
