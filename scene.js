@@ -3,7 +3,7 @@ const T=THREE, V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 let renderer;
 try {renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});}
 catch(e){document.querySelector('#fallback').style.display='grid';return;}
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.35;
@@ -11,7 +11,7 @@ document.querySelector('#stage').appendChild(renderer.domElement);
 const scene=new T.Scene();scene.background=new T.Color(0x10283e);scene.fog=new T.FogExp2(0x10283e,.019);
 const camera=new T.PerspectiveCamera(43,innerWidth/innerHeight,.1,110);
 let follow=false,panelHeight=180;
-function fitProjection(){camera.updateProjectionMatrix();camera.projectionMatrix.elements[9]=follow?0:-Math.min(.29,panelHeight/innerHeight);camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()}
+function fitProjection(){camera.updateProjectionMatrix();camera.projectionMatrix.elements[9]=follow?0:-Math.min(.24,panelHeight/innerHeight);camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()}
 fitProjection();
 let seed=43291;function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
 function mat(c,metal=0,rough=.65,em=0,intensity=0){return new T.MeshStandardMaterial({color:c,metalness:metal,roughness:rough,emissive:em,emissiveIntensity:intensity,side:T.DoubleSide})}
@@ -140,7 +140,9 @@ defs.forEach((d,i)=>{
 scene.updateMatrixWorld(true);
 let batches=new Map(),old=[];
 scene.traverse(o=>{if(o.isMesh&&o.geometry===sphereG&&o.userData.actor===undefined){if(!batches.has(o.material))batches.set(o.material,[]);batches.get(o.material).push(o.matrixWorld.clone());old.push(o)}});
-for(let [material,matrices] of batches){let o=new T.InstancedMesh(sphereG,material,matrices.length);matrices.forEach((m,i)=>o.setMatrixAt(i,m));o.castShadow=true;o.receiveShadow=true;scene.add(o)}
+// Tiny decorations need far fewer triangles than the foreground characters.
+const beadGeometry=new T.SphereGeometry(1,8,6);
+for(let [material,matrices] of batches){let o=new T.InstancedMesh(material===snow||matrices.length<30?sphereG:beadGeometry,material,matrices.length);matrices.forEach((m,i)=>o.setMatrixAt(i,m));o.castShadow=true;o.receiveShadow=true;scene.add(o)}
 old.forEach(o=>o.removeFromParent());
 // Snowfall and sparkling sky.
 let N=2600, snowGeo=new T.BufferGeometry(), sp=new Float32Array(N*3), speed=new Float32Array(N);
@@ -179,15 +181,22 @@ let puffGeo=new T.BufferGeometry(),puffPos=new Float32Array(18*3),puffVel=[];
 for(let i=0;i<18;i++)puffVel.push(V());
 puffGeo.setAttribute('position',new T.BufferAttribute(puffPos,3));
 let puff=new T.Points(puffGeo,new T.PointsMaterial({color:0xeaf6ff,size:.10,transparent:true,opacity:.9,depthWrite:false}));scene.add(puff);puff.visible=false;
+// Cache the stationary scenery's shadow map. Characters have moving
+// contact shadows already, so keep them out of the cached depth pass.
+for(const root of [visitor,...actors.map(a=>a.root)]){
+ root.traverse(o=>{o.castShadow=false});
+}
+renderer.shadowMap.autoUpdate=false;
+renderer.shadowMap.needsUpdate=true;
 function snowReact(){
  reactionUntil=performance.now()+850;let p=visitor.position;
  for(let i=0;i<18;i++){puffPos.set([p.x, .7+rnd()*.35,p.z],i*3);puffVel[i].set((rnd()-.5)*2,rnd()*1.4+.3,(rnd()-.5)*2)}
  puff.visible=true;puffGeo.attributes.position.needsUpdate=true
 }
-visitor.scale.setScalar(1.12);visitor.position.set(2.6,0,9.45);visitor.rotation.y=Math.PI+.17;
+visitor.scale.setScalar(1.12);visitor.position.set(2.6,0,8.55);visitor.rotation.y=Math.PI+.17;
 /* AUDIO_TRANSPORT */
 // Orbit, zoom and picking.
-let target=V(0,2.7,1.7),yaw=.08,pitch=.29,dist=25.5,drag=null,mouse=new T.Vector2(),ray=new T.Raycaster(),keys=new Set(),moved=false;
+let target=V(0,2.7,1.7),yaw=.08,pitch=.29,dist=22.5,drag=null,mouse=new T.Vector2(),ray=new T.Raycaster(),keys=new Set(),moved=false;
 const viewButton=document.querySelector('#view'), fold=document.querySelector('#fold'),screenButton=document.querySelector('#screen');
 const panel=document.querySelector('.bottom');
 function foldPanel(closed){
@@ -229,7 +238,7 @@ function setView(enabled){
 viewButton.onclick=()=>setView(!follow);
 function updateCamera(){
  if(!follow){
-  const r=dist*Math.max(1,1.1/camera.aspect,Math.min(1.5,680/innerHeight));
+  const r=dist*Math.max(1,1.1/camera.aspect,Math.min(1.5,720/innerHeight));
   camera.position.set(target.x+Math.sin(yaw)*Math.cos(pitch)*r,target.y+Math.sin(pitch)*r,target.z+Math.cos(yaw)*Math.cos(pitch)*r);
   camera.lookAt(target);
   return;
@@ -245,7 +254,7 @@ function updateCamera(){
  const near=Math.max(.1,range/Math.cos(tilt)-1.35);
  if(camera.near!==near){camera.near=near;fitProjection()}
 }
-function reset(){setView(false);actors.forEach(a=>a.touching=false);target.set(0,2.7,1.7);yaw=.08;pitch=.29;dist=25.5;visitor.position.set(2.6,0,9.45);visitor.rotation.y=Math.PI+.17;visitor.visible=true;reactionUntil=0;puff.visible=false;keys.clear()}
+function reset(){setView(false);actors.forEach(a=>a.touching=false);target.set(0,2.7,1.7);yaw=.08;pitch=.29;dist=22.5;visitor.position.set(2.6,0,8.55);visitor.rotation.y=Math.PI+.17;visitor.visible=true;reactionUntil=0;puff.visible=false;keys.clear()}
 document.querySelector('#reset').onclick=()=>{reset();toast('视角已复位')};
 document.querySelector('#info').onclick=()=>{keys.clear();document.querySelector('#about').showModal()};
 document.querySelector('#closeInfo').onclick=()=>document.querySelector('#about').close();
@@ -265,7 +274,7 @@ window.addEventListener('keydown',e=>{if(document.querySelector('#about').open)r
  if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){e.preventDefault();keys.add(k);visitor.visible=true}});
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>keys.clear());
 document.querySelectorAll('.pad button').forEach(b=>{let k=b.dataset.key;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(k);visitor.visible=true};b.onpointerup=b.onpointercancel=()=>keys.delete(k)});
-window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;fitProjection();renderer.setSize(innerWidth,innerHeight)});
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;fitProjection();renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight)});
 let clock=new T.Clock(),elapsed=0,startTime=performance.now();
 // Rounded footprints in each instrument's local XZ plane. Movement per
 // frame is capped at .136, well below the snowman's collision radius.
@@ -298,8 +307,13 @@ function resolveContacts(reverse,now){
 function frame(){
  requestAnimationFrame(frame);let dt=Math.min(clock.getDelta(),.04);elapsed+=dt;let now=performance.now();
  let reveal=Math.min(1,(now-startTime)/3800);for(let g of ribbonParts)g.setDrawRange(0,Math.floor(600*reveal)*6);
+ if(reveal===1&&!topper.userData.lit){
+  renderer.shadowMap.needsUpdate=true;
+  topper.userData.lit=true;
+ }
  topper.visible=reveal>.93;bulbs.forEach((b,i)=>b.material.opacity=(.43+.16*Math.sin(elapsed*2+i))*Math.min(1,reveal*1.7));
- document.querySelector('#status').textContent=reveal<1?'光带点亮中':running?(full?'全曲合奏中':'四小节声部播放中'):'雪夜庭院';
+ const status=document.querySelector('#status'),label=reveal<1?'光带点亮中':running?(full?'全曲合奏中':'四小节声部播放中'):'雪夜庭院';
+ if(status.textContent!==label)status.textContent=label;
  if(snowOn){for(let i=0;i<N;i++){sp[i*3]+=(Math.sin(elapsed*.8+i)*.15+.10)*dt;sp[i*3+1]-=speed[i]*dt;if(sp[i*3+1]<-.2)sp[i*3+1]=15.5;if(sp[i*3]>19)sp[i*3]=-19}snowGeo.attributes.position.needsUpdate=true}
  let f=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0),side=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0);
  visitorMoving=!!(f||side);
@@ -333,7 +347,7 @@ function frame(){
   a.body.rotation.z=(playing?.105*Math.sin(groove+i*.65):.012*Math.sin(elapsed*1.5+i))+(striking?.025*Math.sin(elapsed*13+i):0);
   poseLegs(a.body);
   if(i===6&&drumStick)drumStick.rotation.z=playing?-.55*Math.pow(Math.max(0,Math.sin(beat*2*Math.PI)),2):0;
-  if(!striking)document.querySelectorAll('.card')[i].classList.remove('hit');
+  if(!striking&&cards.children[i].classList.contains('hit'))cards.children[i].classList.remove('hit');
  });
  updateCamera();
  renderer.render(scene,camera);
